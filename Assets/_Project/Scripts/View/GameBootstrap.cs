@@ -1039,29 +1039,43 @@ namespace HollowLines.View
         }
 
         /// <summary>
-        /// Populate the freshly loaded board with its enemies (✅R5.13, §9).
+        /// Populate the freshly loaded board with its enemies (✅R5.13 campaign, §9; ✅R6.19 Endless).
         ///
         /// Placements come from StrateGenerator out-of-band, never from the board string: enemies are
         /// ACTORS, not CellTypes (§6.5), so they have no map character and cannot appear in `rows` at
         /// all. `_enemySystem` is rebuilt per LoadLevel, so it always starts empty — no Reset() needed.
         ///
-        /// Campaign only. The tutorial showcase is hand-authored and teaches scoring, not combat; the
-        /// debug map is a sandbox; and Endless enemy placement is explicitly deferred to R6 (the
-        /// generator's counts are per campaign level, and Endless has no level number).
+        /// Campaign and (R6.19) Endless: an endless segment's counts ramp with its absolute depth
+        /// (StrateGenerator.EndlessCrawlerCount / EndlessBoomerCount). The tutorial showcase is
+        /// hand-authored and teaches scoring, not combat; the debug map is a sandbox.
         ///
-        /// The seed is derived from the level (not the clock) so a level's enemies are as
-        /// deterministic as its board — but with a different constant, so enemy placement isn't
-        /// locked in step with the terrain rng.
+        /// The seed is derived from the level — or the Endless segment's seed — (not the clock) so the
+        /// enemies are as deterministic as the board, but with a different constant, so enemy placement
+        /// isn't locked in step with the terrain rng.
         /// </summary>
         private void SpawnEnemiesForBoard(string[] rows)
         {
-            if (_endlessMode || _inTutorial || !useCampaign)
-                return;
+            List<(EnemyType type, GridPos pos)> placements;
 
-            int level = _campaign.CurrentLevel;
-            var rng   = new System.Random(unchecked(level * (int)0x85EBCA6B));
+            if (_endlessMode)
+            {
+                // R6.19: counts ramp with the segment's absolute depth; the seed comes from the segment's
+                // own seed, so a Daily Dig well has the same enemies for every player.
+                int segmentSeed = EndlessManager.SegmentSeed(_endless.Seed, _endless.SegmentIndex);
+                var rng = new System.Random(unchecked(segmentSeed * (int)0x85EBCA6B));
+                placements = StrateGenerator.PlaceEnemies(rows,
+                    StrateGenerator.EndlessCrawlerCount(_endless.SegmentStartDepth, _endless.SegmentRows),
+                    StrateGenerator.EndlessBoomerCount(_endless.SegmentStartDepth, _endless.SegmentRows), rng);
+            }
+            else if (!_inTutorial && useCampaign)
+            {
+                int level = _campaign.CurrentLevel;
+                placements = StrateGenerator.PlaceEnemies(rows, level, new System.Random(unchecked(level * (int)0x85EBCA6B)));
+            }
+            else
+                return; // the tutorial teaches scoring, not combat; the debug map is a sandbox
 
-            foreach (var placement in StrateGenerator.PlaceEnemies(rows, level, rng))
+            foreach (var placement in placements)
                 _enemySystem.SpawnEnemy(placement.type, placement.pos);
         }
 

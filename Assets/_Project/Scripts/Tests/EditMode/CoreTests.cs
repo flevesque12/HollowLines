@@ -3327,6 +3327,81 @@ namespace HollowLines.Tests
             Assert.AreEqual(before, string.Join("|", board));
         }
 
+        // ── R6.19 Endless enemy placement ────────────────────────────
+
+        [Test]
+        public void EndlessEnemyCounts_RampFromGentleToCampaignTenDensity()
+        {
+            int rows = StrateGenerator.EndlessCountRows;
+            Assert.AreEqual(StrateGenerator.EndlessMinCrawlers, StrateGenerator.EndlessCrawlerCount(0, rows));
+            Assert.AreEqual(0, StrateGenerator.EndlessBoomerCount(0, rows), "no Boomer on the first rows");
+
+            int full = (int)StrateGenerator.EndlessRampRows;
+            Assert.AreEqual(StrateGenerator.EndlessMaxCrawlers, StrateGenerator.EndlessCrawlerCount(full, rows));
+            Assert.AreEqual(StrateGenerator.EndlessMaxBoomers,  StrateGenerator.EndlessBoomerCount(full, rows));
+            Assert.AreEqual(StrateGenerator.EndlessMaxCrawlers, StrateGenerator.EndlessCrawlerCount(5000, rows), "capped");
+
+            // The cap sits at campaign level 10's density: ~1 enemy every 6.5 rows (11 over 72).
+            float perRow = (StrateGenerator.EndlessMaxCrawlers + StrateGenerator.EndlessMaxBoomers) / (float)rows;
+            float level10 = (StrateGenerator.CrawlerCountForLevel(10) + StrateGenerator.BoomerCountForLevel(10)) / 72f;
+            Assert.AreEqual(level10, perRow, 0.01f);
+        }
+
+        [Test]
+        public void EndlessEnemyCounts_NeverDropWithDepth_AndScaleWithRows()
+        {
+            int prevC = -1, prevB = -1;
+            for (int depth = 0; depth <= 400; depth += 20)
+            {
+                int c = StrateGenerator.EndlessCrawlerCount(depth, 60), b = StrateGenerator.EndlessBoomerCount(depth, 60);
+                Assert.GreaterOrEqual(c, prevC, $"depth {depth}");
+                Assert.GreaterOrEqual(b, prevB, $"depth {depth}");
+                prevC = c; prevB = b;
+            }
+
+            Assert.AreEqual(StrateGenerator.EndlessMaxCrawlers * 2, StrateGenerator.EndlessCrawlerCount(400, 120));
+            Assert.AreEqual(0, StrateGenerator.EndlessCrawlerCount(400, 0));
+            Assert.AreEqual(StrateGenerator.EndlessMinCrawlers, StrateGenerator.EndlessCrawlerCount(-10, 60), "negative depth = start");
+        }
+
+        [Test]
+        public void PlaceEnemies_OnAnEndlessSegment_KeepsTheCampaignRules()
+        {
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                const int startDepth = 120, rows = 60;
+                string[] board = StrateGenerator.EndlessSegment(seed, StrateGenerator.DefaultWidth, rows, startDepth);
+                int crawlers = StrateGenerator.EndlessCrawlerCount(startDepth, rows);
+                int boomers  = StrateGenerator.EndlessBoomerCount(startDepth, rows);
+                var enemies  = StrateGenerator.PlaceEnemies(board, crawlers, boomers, new System.Random(seed));
+
+                Assert.AreEqual(crawlers, enemies.Count(e => e.type == EnemyType.Crawler), $"seed {seed}");
+                Assert.AreEqual(boomers,  enemies.Count(e => e.type == EnemyType.Boomer),  $"seed {seed}");
+                foreach (var e in enemies)
+                {
+                    Assert.GreaterOrEqual(e.pos.Y, StrateGenerator.SpawnRows, "never in the spawn zone");
+                    Assert.Less(e.pos.Y, board.Length - StrateGenerator.FloorRows, "never in the floor");
+                    char c = board[e.pos.Y][e.pos.X];
+                    Assert.IsTrue(c == 'A' || c == 'B' || c == 'C' || c == 'H', $"seed {seed}: on '{c}'");
+                    foreach (var o in enemies)
+                        if (!o.pos.Equals(e.pos))
+                            Assert.GreaterOrEqual(System.Math.Abs(o.pos.Y - e.pos.Y), StrateGenerator.MinEnemyRowSpacing);
+                }
+            }
+        }
+
+        [Test]
+        public void PlaceEnemies_ExplicitCounts_MatchTheLevelOverload_AndClampNegatives()
+        {
+            string[] board = StrateGenerator.CampaignBoard(8);
+            var byLevel  = StrateGenerator.PlaceEnemies(board, 8, new System.Random(3));
+            var byCounts = StrateGenerator.PlaceEnemies(board, StrateGenerator.CrawlerCountForLevel(8),
+                                                        StrateGenerator.BoomerCountForLevel(8), new System.Random(3));
+            CollectionAssert.AreEqual(byLevel, byCounts);
+
+            Assert.AreEqual(0, StrateGenerator.PlaceEnemies(board, -2, -1, new System.Random(3)).Count);
+        }
+
         [Test]
         public void PlaceEnemies_IsDeterministic_ForTheSameSeed()
         {

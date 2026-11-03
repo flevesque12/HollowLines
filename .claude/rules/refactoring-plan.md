@@ -94,7 +94,7 @@ strate tables and no longer matched `CampaignStrates`. **Findings: see §15 — 
 | R5.16 ✅ | AudioManager: enemy SFX (chirp, crunch, boop, boom) | Audio check |
 | R5.17 ✅ | EnemyView: enemy sprites on grid (dormant/active states) | Visual check, 333/333 |
 
-### R6 — Feedback fixes (player testing Sept 2026)  🟡 IN PROGRESS (13/20 ✅ — see the ✅ rows)
+### R6 — Feedback fixes (player testing Sept 2026)  🟡 IN PROGRESS (14/19 ✅ — see the ✅ rows; R6.11 dropped)
 
 > **Source:** `FEEDBACK-COMPILATION.md` (16 items, F01–F16).
 > **Detailed prompts:** `PROMPTS-CLAUDE-CODE-R6.md` (R6.1–R6.18).
@@ -124,7 +124,7 @@ strate tables and no longer matched `CampaignStrates`. **Findings: see §15 — 
 | Step | Task | Feedback | Systems touched |
 |---|---|---|---|
 | R6.10 | **Puzzle tutorial system** | F08, F09 | 🆕 `Core/PuzzleBoard.cs`, 🆕 `View/PuzzleTutorialView.cs`, `View/UIScreenManager.cs` |
-| R6.11 | **XP progression system** (🔄v3.2: may be simplified — momentum tiers handle skill expression; XP becomes tutorial-only) | F06 | 🆕 `Core/ProgressionSystem.cs`, `View/UIScreenManager.cs`, PlayerPrefs |
+| ~~R6.11~~ | ~~**XP progression system**~~ — **❌ dropped (dev decision, 2026-11-02): no XP in the game.** Every mechanic is available from the start; onboarding is the tutorial board + the campaign ramp + the help page | F06 | — |
 | R6.12 ✅ | **Help page in-game** | F16 | 🆕 `View/HelpScreenView.cs`, `View/UIScreenManager.cs` |
 | R6.13 ✅ | **Blast radius visual feedback** | F03 | `View/VfxManager.cs`, `Core/BombSystem.cs` |
 
@@ -137,7 +137,7 @@ strate tables and no longer matched `CampaignStrates`. **Findings: see §15 — 
 | R6.16 | **Multi-input fix** | F13 | `View/GameInput.cs` |
 | R6.17 | **Void-line yellow review** | F15 | `View/BoardView.cs` |
 | R6.18 | **Death replay** — 3 s slow-motion replay | F01 | 🆕 `View/DeathReplaySystem.cs`, `GameBootstrap` |
-| R6.19 | **Endless enemy placement** — deferred from R5.13 (campaign-only today) | — | `Core/StrateGenerator.cs`, GameBootstrap |
+| R6.19 ✅ | **Endless enemy placement** — per segment, Crawlers 2 → 5 and Boomers 0 → 4 on the terrain's depth ramp (capped at level-10 density), campaign placement rules via a new `PlaceEnemies(board, crawlers, boomers, rng)`, seeded from the segment seed. 4 new tests, 466 | — | `Core/StrateGenerator.cs`, GameBootstrap |
 | R6.20 ✅ | **UI scales with the window** — help card's "Retour" was cut off at 1280×720 (found 2026-10-08). Real cause: `HUD Panel Settings.asset` was **ConstantPhysicalSize** (UI sized by DPI, not by window), so a small window on a high-DPI screen overflowed. Now ScaleWithScreenSize, ref 1280×720, Expand — 720p looks exactly as before, every size ≥ 720 units tall. Verified 16:9 + 16:10 + 1080p + 540p, all screens. | — | `HUD Panel Settings.asset` |
 
 > **Notes:**

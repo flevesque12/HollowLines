@@ -88,6 +88,12 @@ to function once the line gate was removed.
 > **🔄v3.1 Enemies simplified.** Digger and Tank removed. Crawlers appear from level 6 (alongside
 > bombs, since the player already understands burst kills). Boomers appear from level 7 (the
 > player has seen bomb chains and can appreciate the amplification effect).
+>
+> **🆕R6.19 Endless enemies.** Per 60-row segment, counts ramp with the segment's absolute start depth on the
+> terrain's own ramp (0 → 1 over `EndlessRampRows` = 80): Crawlers **2 → 5**, Boomers **0 → 4** — capped at the
+> level-10 density above (~1 enemy every 6.5 rows). Same placement rules as the campaign
+> (`StrateGenerator.PlaceEnemies(board, crawlers, boomers, rng)`), seeded from the segment seed (the Daily Dig
+> has the same enemies for everyone). They wake as the camera scrolls them into view (§6.5).
 
 > The burst tutorial band sits **directly on the bedrock floor** (`BurstTutorialTop()`), not below
 > the spawn zone. An authored solid row placed mid-board is not anchored: with porous terrain

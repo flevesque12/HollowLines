@@ -292,6 +292,34 @@ namespace HollowLines.Core
             }
         }
 
+        // ── R6.19 Endless enemy counts ───────────────────────────────────────
+        // Same ramp as the endless terrain (difficulty 0 → 1 over EndlessRampRows, resumed at the
+        // segment's start depth): a segment opens gently and reaches the campaign's level-10 density
+        // (6 Crawlers + 5 Boomers over 72 rows ≈ one enemy every 6.5 rows) once the ramp is done.
+        // Counts are per EndlessCountRows of content and scale with the segment's height.
+
+        /// <summary>Content rows the endless enemy counts below are quoted for (the default segment).</summary>
+        public const int EndlessCountRows = 60;
+        public const int EndlessMinCrawlers = 2, EndlessMaxCrawlers = 5;
+        public const int EndlessMinBoomers  = 0, EndlessMaxBoomers  = 4;
+
+        /// <summary>R6.19: Crawlers for an endless segment starting at absolute <paramref name="startDepth"/>.</summary>
+        public static int EndlessCrawlerCount(int startDepth, int rows) =>
+            EndlessEnemyCount(startDepth, rows, EndlessMinCrawlers, EndlessMaxCrawlers);
+
+        /// <summary>R6.19: Boomers for an endless segment — none on the first rows, like the campaign teaches them later.</summary>
+        public static int EndlessBoomerCount(int startDepth, int rows) =>
+            EndlessEnemyCount(startDepth, rows, EndlessMinBoomers, EndlessMaxBoomers);
+
+        private static int EndlessEnemyCount(int startDepth, int rows, int atStart, int atFull)
+        {
+            if (rows <= 0)
+                return 0;
+            float difficulty = Math.Min(1f, Math.Max(0, startDepth) / EndlessRampRows);
+            float perSegment = atStart + (atFull - atStart) * difficulty;
+            return (int)Math.Round(perSegment * rows / EndlessCountRows, MidpointRounding.AwayFromZero);
+        }
+
         /// <summary>
         /// R5.13 (§9): pick the enemy placements for a campaign board. Returns (type, position)
         /// pairs; the enemy count per level comes from <see cref="CrawlerCountForLevel"/> /
@@ -318,7 +346,15 @@ namespace HollowLines.Core
         /// Soft rules are preferences, not filters: each type takes its preferred rows first and
         /// falls back to any legal row, so the per-level count is always met when geometry allows.
         /// </summary>
-        public static List<(EnemyType type, GridPos pos)> PlaceEnemies(string[] board, int level, Random rng)
+        public static List<(EnemyType type, GridPos pos)> PlaceEnemies(string[] board, int level, Random rng) =>
+            PlaceEnemies(board, CrawlerCountForLevel(level), BoomerCountForLevel(level), rng);
+
+        /// <summary>
+        /// R6.19: the same placement with explicit counts — what an endless segment uses
+        /// (<see cref="EndlessCrawlerCount"/> / <see cref="EndlessBoomerCount"/>). Same rules as above;
+        /// negative counts clamp to 0.
+        /// </summary>
+        public static List<(EnemyType type, GridPos pos)> PlaceEnemies(string[] board, int crawlers, int boomers, Random rng)
         {
             var placements = new List<(EnemyType type, GridPos pos)>();
 
@@ -327,8 +363,8 @@ namespace HollowLines.Core
             if (rng == null)
                 throw new ArgumentNullException(nameof(rng));
 
-            int crawlers = CrawlerCountForLevel(level);
-            int boomers  = BoomerCountForLevel(level);
+            crawlers = Math.Max(0, crawlers);
+            boomers  = Math.Max(0, boomers);
             if (crawlers + boomers == 0)
                 return placements;
 

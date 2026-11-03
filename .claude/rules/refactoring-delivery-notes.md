@@ -484,7 +484,8 @@ Verified in play mode (UnityMCP): screenshot at 14 % (first attempt was bare amb
 amber/pink blocks → dark pill + outline), then 26 % shown → +6 % to 32 % still shown with pop → 38 % hidden.
 
 Shown every time, not only for new players — it's also the low-air warning. If playtests find it
-noisy for veterans, gate it behind R6.11's XP level rather than removing it.
+noisy for veterans, gate it behind R6.11's XP level rather than removing it. *(R6.11 dropped 2026-11-02 — no
+XP; the hint, now "DESCENDS !" since R8.8, stays shown for everyone.)*
 
 ---
 
@@ -556,9 +557,8 @@ drilling sideways through same-colour blocks — confirmed intended (v3.1 vertic
 popup exposed a quirk: a lateral drill pays `10 × CurrentStreak` regardless of its colour, so it showed
 e.g. a teal "+40 ×4" over a pink block. **Option A shipped:** `ShowDrillPopup(..., buildsStreak)` —
 GameBootstrap passes `direction == Down && oldType.CanFuse()`; drills that don't build the streak get a
-plain white "+40" (no "×N", base size). Score untouched. **Open design question parked on R6.11** (see
-the note under §10 R6 in `refactoring-plan.md`): the XP-to-next-tier system may change how lateral
-drills should pay.
+plain white "+40" (no "×N", base size). Score untouched. ~~Open design question parked on R6.11~~ —
+closed: v3.2 momentum pays every direction equally (drill-momentum.md §M9), and R6.11 (XP) was dropped.
 
 ---
 
@@ -1370,3 +1370,26 @@ still exist (unused by the game). **Listen in play mode**: the rumble level was 
 
 **Not done (out of R8's scope):** the GDD's older v3.1 sections (Color Streak §4.7, etc.) still predate v3.2 — the
 GDD was last synced 2026-07-23; a full resync is separate work.
+
+### R6.19 — Endless enemy placement — 2026-11-02
+
+Deferred from R5.13: until now only campaign boards had enemies, so Endless — "the real game" — had none.
+4 new NUnit tests, **466/466** (`dotnet test` outside Unity — the UnityMCP server was unreachable this session,
+see below). The harness builds (it has no EnemySystem, unchanged).
+
+- **Counts** (`StrateGenerator.EndlessCrawlerCount` / `EndlessBoomerCount(startDepth, rows)`): quoted per
+  `EndlessCountRows` (60) and scaled with the segment height; they follow the endless terrain's own ramp
+  (difficulty = `startDepth / EndlessRampRows`, capped at 1). Crawlers 2 → 5, Boomers 0 → 4: segment 0 gets 2
+  Crawlers and no Boomer, segment 1 (start depth 60) 4 + 3, every later segment 5 + 4 — the campaign's level-10
+  density (11 enemies / 72 rows), pinned by a test so the two can't drift apart.
+- **Placement** reuses the campaign rules unchanged: `PlaceEnemies(board, level, rng)` is now a thin overload of a
+  new `PlaceEnemies(board, crawlers, boomers, rng)` (negative counts clamp to 0); a test checks the two give
+  identical results for the same level.
+- **Wiring:** `GameBootstrap.SpawnEnemiesForBoard` gained an Endless branch, seeded from
+  `EndlessManager.SegmentSeed(runSeed, index)` × the same constant as the campaign — so a Daily Dig well has the
+  same enemies for every player. Activation was already there (`ActivateEnemiesInView`, R5.9/R5.12); the seam
+  pre-fill (R8.6) runs after the spawn, so an enemy in a row the front already passed is buried silently.
+
+**⚠️ Not verified in Unity:** UnityMCP refused connections all session. Core + tests ran outside Unity (scratch
+net8.0 NUnit project); **the `GameBootstrap` change is not compiled** — open Unity, check the console, then play a
+few Endless segments (enemies should appear from the first segment; Boomers from depth ~60).
