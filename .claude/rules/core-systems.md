@@ -410,6 +410,6 @@ Pure Core — no Unity dependency. GameBootstrap wires each death path to `Recor
 Pre-authored micro-puzzles for the tutorial system. Each puzzle isolates one mechanic
 (streak, burst, bomb chain, air capsule, diamond, enemy) with a win condition.
 
-### 6.9 ProgressionSystem (Core/) — 🆕R6  🟡 PLANNED (R6.11)
-XP-based unlock of game mechanics. Tracks player XP across sessions (PlayerPrefs-backed).
-Determines which mechanics are available at the player's current level.
+### ~~6.9 ProgressionSystem~~ — ❌ DROPPED (R6.11, dev decision 2026-11-02)
+No XP in the game: no cross-session unlocks, every mechanic is available from the start. Onboarding is
+the tutorial showcase board (§5.14), the campaign's one-mechanic-per-level ramp and the help page (R6.12).
