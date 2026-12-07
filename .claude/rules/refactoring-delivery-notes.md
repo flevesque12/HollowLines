@@ -1390,6 +1390,7 @@ see below). The harness builds (it has no EnemySystem, unchanged).
   same enemies for every player. Activation was already there (`ActivateEnemiesInView`, R5.9/R5.12); the seam
   pre-fill (R8.6) runs after the spawn, so an enemy in a row the front already passed is buried silently.
 
-**⚠️ Not verified in Unity:** UnityMCP refused connections all session. Core + tests ran outside Unity (scratch
-net8.0 NUnit project); **the `GameBootstrap` change is not compiled** — open Unity, check the console, then play a
-few Endless segments (enemies should appear from the first segment; Boomers from depth ~60).
+**✅ Play-mode check (2026-12-07, UnityMCP):** compiles clean; an Endless run spawned **2 Crawlers + 0 Boomer** on
+segment 0, **4 + 3** on segment 1 (start depth 60) and **5 + 4** on segment 2 (start 120) — exactly the tested
+counts. The old board's `EnemyView` is torn down at each seam, the in-view Crawler woke with its "!" and two
+`Enemy` hits were logged on the idle avatar (expected: nobody was playing). Console clean.
